@@ -77,10 +77,10 @@ class VoxraAlertOwnerTest extends TestCase
 
         $alert = collect($tools)->first(fn ($t) => ($t['webhook']['name'] ?? null) === 'alert_owner');
         $this->assertNotNull($alert);
-        $this->assertSame('https://voxra.test/api/agent/tool', $alert['webhook']['url']);
+        $this->assertSame('https://voxra.test/api/agent/tool?tool=alert_owner', $alert['webhook']['url']);
         $this->assertSame([['name' => 'owner_transfer_to', 'value_path' => 'transfer_to']], $alert['webhook']['store_fields_as_variables']);
         $this->assertSame(10000, $alert['timeout_ms']);
-        $this->assertSame(['tool_name', 'callback_number', 'problem'], $alert['webhook']['body_parameters']['required']);
+        $this->assertSame(['callback_number', 'problem'], $alert['webhook']['body_parameters']['required']);
 
         // Other webhook tools carry no variable mapping.
         $capture = collect($tools)->first(fn ($t) => ($t['webhook']['name'] ?? null) === 'capture_lead');
@@ -88,6 +88,8 @@ class VoxraAlertOwnerTest extends TestCase
 
         $transfer = collect($tools)->firstWhere('type', 'transfer');
         $this->assertSame('{{owner_transfer_to}}', $transfer['transfer']['targets'][0]['to']);
+        // Caller ID Telnyx will dial from (D51: a caller's own number is refused).
+        $this->assertSame('+447457401955', $transfer['transfer']['from']);
     }
 
     public function test_report_abuse_is_a_voxraweb_data_tool_and_the_prompt_puts_abuse_first(): void
@@ -100,7 +102,7 @@ class VoxraAlertOwnerTest extends TestCase
 
         $tools = $this->syncedTools($this->agent());
         $abuse = collect($tools)->first(fn ($t) => ($t['webhook']['name'] ?? null) === 'report_abuse');
-        $this->assertSame('https://voxra.test/api/agent/tool', $abuse['webhook']['url']);
+        $this->assertSame('https://voxra.test/api/agent/tool?tool=report_abuse', $abuse['webhook']['url']);
         $this->assertNotNull(collect($tools)->firstWhere('type', 'hangup'));
 
         $p = ProvisionTenantController::RECEPTION_SYSTEM_PROMPT;

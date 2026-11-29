@@ -128,6 +128,9 @@ return [
     'voxra' => [
         'app_url' => env('VOXRA_APP_URL', ''),                     // e.g. https://voxraweb.vercel.app
         'agent_tool_secret' => env('VOXRA_AGENT_TOOL_SECRET', ''), // shared secret sent on data-tool calls
+        // Caller ID on the AI's warm transfer to the owner: a number on Voxra's
+        // Telnyx account (an unverified caller's own number is refused, D51).
+        'transfer_from' => env('VOXRA_TRANSFER_FROM', '+447457401955'),
 
         // Auto-order a Telnyx DID on activation + route it to the reception agent
         // (voxragtm#23). OFF by default — createOrder spends money. Enable by

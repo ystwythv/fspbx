@@ -105,7 +105,7 @@ class VoxraReceptionToolAllowlistTest extends TestCase
         // Every reception webhook tool is served by voxraweb, not the PBX.
         foreach ($tools as $t) {
             if ($t['type'] === 'webhook') {
-                $this->assertSame('https://voxra.test/api/agent/tool', $t['webhook']['url'], $t['webhook']['name']);
+                $this->assertSame('https://voxra.test/api/agent/tool?tool=' . $t['webhook']['name'], $t['webhook']['url'], $t['webhook']['name']);
             }
         }
         // Owner transfer still gated on alert_owner (voxragtm#122).
@@ -166,7 +166,7 @@ class VoxraReceptionToolAllowlistTest extends TestCase
             $this->assertSame('request_response_delayed', $t['webhook']['messages'][0]['type'], $name);
             $this->assertNotSame('', trim($t['webhook']['messages'][0]['content']), $name);
             // Served by voxraweb with the tenant/caller context headers.
-            $this->assertSame('https://voxra.test/api/agent/tool', $t['webhook']['url'], $name);
+            $this->assertSame('https://voxra.test/api/agent/tool?tool=' . $name, $t['webhook']['url'], $name);
             $headers = array_column($t['webhook']['headers'], 'value', 'name');
             $this->assertSame('Bearer tool-secret', $headers['Authorization'], $name);
             $this->assertSame('{{domain_uuid}}', $headers['X-Voxra-Domain-Uuid'], $name);
@@ -209,8 +209,9 @@ class VoxraReceptionToolAllowlistTest extends TestCase
             ->keyBy(fn ($t) => $t['webhook']['name']);
         $body = $tools['reschedule_appointment']['webhook']['body_parameters'];
         $this->assertSame(['reschedule_appointment'], $body['properties']['tool_name']['enum']);
-        $this->assertSame(['tool_name', 'new_starts_at'], $body['required']);
-        $this->assertSame(['tool_name'], $tools['cancel_appointment']['webhook']['body_parameters']['required']);
+        // Data tools: the name is on the URL, so tool_name is optional (call review 29 Nov 2026).
+        $this->assertSame(['new_starts_at'], $body['required']);
+        $this->assertSame([], $tools['cancel_appointment']['webhook']['body_parameters']['required']);
     }
 
     public function test_check_availability_only_promises_date_phrasing_voxraweb_parses(): void
@@ -286,7 +287,7 @@ class VoxraReceptionToolAllowlistTest extends TestCase
         );
         foreach ($tools as $t) {
             if ($t['type'] === 'webhook' && in_array($t['webhook']['name'], self::PROPERTY_TOOLS, true)) {
-                $this->assertSame('https://voxra.test/api/agent/tool', $t['webhook']['url'], $t['webhook']['name']);
+                $this->assertSame('https://voxra.test/api/agent/tool?tool=' . $t['webhook']['name'], $t['webhook']['url'], $t['webhook']['name']);
             }
         }
     }
@@ -301,7 +302,7 @@ class VoxraReceptionToolAllowlistTest extends TestCase
         $this->assertEmpty(array_intersect(self::PROPERTY_TOOLS, $this->names($tools)));
         foreach ($tools as $t) {
             if ($t['type'] === 'webhook' && in_array($t['webhook']['name'], $takeaway, true)) {
-                $this->assertSame('https://voxra.test/api/agent/tool', $t['webhook']['url'], $t['webhook']['name']);
+                $this->assertSame('https://voxra.test/api/agent/tool?tool=' . $t['webhook']['name'], $t['webhook']['url'], $t['webhook']['name']);
             }
         }
         $this->assertSame($takeaway, ReceptionAgentToolDefinitions::TAKEAWAY_TOOLS);

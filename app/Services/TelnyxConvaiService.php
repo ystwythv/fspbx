@@ -174,7 +174,10 @@ class TelnyxConvaiService
                 if ($dataToolUrl === '') {
                     throw new RuntimeException('VOXRA_APP_URL must be set for reception data tools');
                 }
-                $url = $dataToolUrl;
+                // Tool name on the URL too (call review 29 Nov 2026): the model
+                // left tool_name out of ~1 in 4 data-tool bodies (422, a retry,
+                // sometimes with fields dropped). voxraweb reads ?tool= first.
+                $url = $dataToolUrl . '?tool=' . rawurlencode($t['name']);
                 $headers = [
                     ['name' => 'Content-Type', 'value' => 'application/json'],
                     ['name' => 'Authorization', 'value' => 'Bearer ' . $secret],
@@ -202,6 +205,11 @@ class TelnyxConvaiService
                 }
             }
 
+            // Data tools carry their name on the URL, so the model needn't
+            // repeat it: optional there (still sent by most calls, and read
+            // by voxraweb when the URL has none). Telephony tools keep it
+            // required, as before.
+            $isData = $defs::isDataTool($t['name']);
             $webhook = [
                 'name' => $t['name'],
                 'description' => $t['description'],
@@ -213,7 +221,9 @@ class TelnyxConvaiService
                     'properties' => array_merge([
                         'tool_name' => ['type' => 'string', 'enum' => [$t['name']]],
                     ], $t['properties']),
-                    'required' => array_values(array_unique(array_merge(['tool_name'], $t['required']))),
+                    'required' => array_values(array_unique(
+                        $isData ? $t['required'] : array_merge(['tool_name'], $t['required'])
+                    )),
                 ],
             ];
             // Response field → dynamic variable (e.g. alert_owner's transfer_to
@@ -240,8 +250,11 @@ class TelnyxConvaiService
         }
 
         // Warm transfer to the owner's mobile (voxragtm#30): Telnyx-native
-        // transfer tool. from = the caller, so the owner sees who's being put
-        // through and can ring straight back if missed.
+        // transfer tool. from = Voxra's own Telnyx number: Telnyx refuses a
+        // caller ID it doesn't own or hasn't verified (403 D51), and that was
+        // every real caller — all 6 transfers in the week to 29 Nov 2026
+        // failed; QA's only passed because its calls come from this number.
+        // The owner already has the caller's name and number from alert_owner.
         // Target {{owner_transfer_to}} (voxragtm#122): NOT set at call start —
         // only alert_owner's response fills it (store_fields_as_variables),
         // after voxraweb has recorded the urgent lead and alerted the owner.
@@ -262,7 +275,7 @@ class TelnyxConvaiService
                     'targets' => [
                         ['name' => 'Owner', 'to' => $gated ? '{{owner_transfer_to}}' : '{{owner_mobile}}'],
                     ],
-                    'from' => '{{telnyx_end_user_target}}',
+                    'from' => self::transferFrom(),
                 ],
             ];
         }
@@ -595,6 +608,16 @@ class TelnyxConvaiService
                 },
                 throw: false
             );
+    }
+
+    /**
+     * Caller ID for the warm transfer to the owner: a number on Voxra's Telnyx
+     * account (Telnyx only dials out from numbers it owns or has verified).
+     */
+    public static function transferFrom(): string
+    {
+        $n = trim((string) config('services.voxra.transfer_from', ''));
+        return $n !== '' ? $n : '+447457401955';
     }
 
     /**
