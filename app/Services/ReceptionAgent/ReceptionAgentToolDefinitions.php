@@ -129,6 +129,9 @@ class ReceptionAgentToolDefinitions
                     // voxragtm#176/#71: a booking system (Wix Bookings, Cliniko)
                     // has different free times per service/appointment type.
                     'service' => ['type' => 'string', 'description' => 'What the caller wants booked, when known (e.g. "haircut", "follow-up"). Booking systems have different free times per service — pass the same service to book_appointment.'],
+                    // Call review 29 Nov 2026: a business that visits only
+                    // offers times inside its area (voxraweb checks it).
+                    'postcode' => ['type' => 'string', 'description' => 'For a job at the caller\'s address: their postcode, once you have it'],
                 ],
                 'required' => ['date'],
                 // voxragtm#175: the calendar lookup can pass Telnyx's ~5s
