@@ -120,6 +120,12 @@ class Kernel extends ConsoleKernel
         // so eu1 doesn't keep serving a copy cached before lon1 changed it (voxragtm#194).
         $schedule->command('voxra:expire-stale-cache')->everyMinute()->withoutOverlapping();
 
+        // Outbound caller ID: patch the stock OUTBOUND_CALLER_ID dialplan of any
+        // domain that still has it, so no domain calls out withheld. Domain
+        // creation runs this too; this catches a domain whose stock dialplans
+        // were written after its outbound route. No-op once all are patched.
+        $schedule->command('pbx:fix-outbound-cid')->everyFiveMinutes()->withoutOverlapping();
+
         // Voxra call-audio retention (voxragtm#83): PBX recordings, voicemail
         // audio and Telnyx AI recordings/conversations for Voxra tenants older
         // than services.voxra.recording_retention_days (10). Always on — it's what the privacy policy promises —

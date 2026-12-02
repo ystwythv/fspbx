@@ -89,7 +89,27 @@ class ProvisionOutboundRouteService
 
         FusionCache::clear('dialplan.' . $domain->domain_name);
 
+        $this->fixOutboundCallerId($domain);
+
         return $dialPlan;
+    }
+
+    /**
+     * A new domain is bootstrapped with the stock OUTBOUND_CALLER_ID dialplan,
+     * which never copies the extension's outbound number onto the trunk leg:
+     * the carrier gets the extension number as CLI and shows the call as
+     * withheld. OutboundCallerIdFixer patches it, but it used to run only at
+     * deploy, so every domain created between two deploys called out withheld
+     * (9 live domains, 2026-11-30 to 2026-12-02). Run it here, on the path
+     * every domain creation takes. Best-effort: the scheduler runs it too.
+     */
+    private function fixOutboundCallerId(Domain $domain): void
+    {
+        try {
+            app(OutboundCallerIdFixer::class)->run();
+        } catch (\Throwable $e) {
+            logger()->error('Outbound caller ID fix failed for ' . $domain->domain_name, ['exception' => $e]);
+        }
     }
 
     /**
