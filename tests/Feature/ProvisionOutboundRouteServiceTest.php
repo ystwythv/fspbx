@@ -107,6 +107,39 @@ class ProvisionOutboundRouteServiceTest extends TestCase
         $this->assertStringContainsString(ProvisionOutboundRouteService::UK_E164_PATTERN, $dp->dialplan_xml);
     }
 
+    public function test_patches_stock_outbound_caller_id_dialplan(): void
+    {
+        Schema::table('v_gateways', function ($t) {
+            $t->string('caller_id_in_from')->nullable();
+            $t->string('update_date')->nullable();
+        });
+        Schema::create('v_domains', function ($t) {
+            $t->string('domain_uuid')->primary();
+            $t->string('domain_name')->nullable();
+        });
+        DB::table('v_domains')->insert(['domain_uuid' => 'dom-uuid-1', 'domain_name' => 'acme.voxra.uk']);
+
+        // the stock FusionPBX rule: a no-op set, so the trunk leg keeps the extension number
+        DB::table('v_dialplans')->insert([
+            'dialplan_uuid' => 'cid-uuid-1',
+            'domain_uuid'   => 'dom-uuid-1',
+            'dialplan_name' => 'OUTBOUND_CALLER_ID',
+            'dialplan_xml'  => implode("\n", [
+                '<extension name="OUTBOUND_CALLER_ID" continue="true" uuid="cid-uuid-1">',
+                '  <condition field="${outbound_caller_id_number}" expression="^\d{6,25}$" break="never">',
+                '    <action application="set" data="outbound_caller_id_number=${outbound_caller_id_number}" inline="true"/>',
+                '  </condition>',
+                '</extension>',
+            ]),
+        ]);
+
+        app(ProvisionOutboundRouteService::class)->ensureOutboundRoute($this->domain());
+
+        $xml = DB::table('v_dialplans')->where('dialplan_uuid', 'cid-uuid-1')->value('dialplan_xml');
+        $this->assertStringContainsString('effective_caller_id_number=+${outbound_caller_id_number}', $xml);
+        $this->assertStringContainsString('sip_h_P-Asserted-Identity=<sip:+${outbound_caller_id_number}@${domain_name}>', $xml);
+    }
+
     public function test_reprovision_is_idempotent_and_tracks_gateway_change(): void
     {
         $svc = app(ProvisionOutboundRouteService::class);
