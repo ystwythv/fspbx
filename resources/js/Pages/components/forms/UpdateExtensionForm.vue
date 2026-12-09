@@ -464,11 +464,11 @@
                                                 <StaticElement name="divider1" tag="hr"
                                                     :conditions="[(form$) => options.permissions.extension_do_not_disturb && form$.el$('suspended')?.value != true]" />
 
-                                                <ToggleElement name="wakeword_enabled" text="Wake word (&quot;Hey Jarvis&quot;)"
-                                                    true-value="true" false-value="false"
-                                                    description="When on, the user can say &quot;Hey Jarvis&quot; mid-call to summon the AI assistant into the call." />
-
-                                                <StaticElement name="divider_wakeword" tag="hr" />
+                                                <!-- The "Hey Jarvis" wake word is switched off on the PBX
+                                                     (iqm-ansible voxra_wakeword_enabled: false), so its toggle is not
+                                                     shown. The value still travels with the form, so saving an
+                                                     extension keeps the setting it had. -->
+                                                <HiddenElement name="wakeword_enabled" :meta="true" />
 
                                                 <ToggleElement name="enabled" text="Status" true-value="true"
                                                     false-value="false"
