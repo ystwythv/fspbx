@@ -77,7 +77,7 @@ class VoxraLineGreetingSyncTest extends TestCase
         config()->set('services.elevenlabs.base_url', 'https://api.elevenlabs.io');
         // Telnyx fallback off unless a test turns it on (PromptTts)
         config()->set('services.telnyx.api_key', '');
-        config()->set('services.telnyx.base_url', 'https://api.telnyx.com');
+        config()->set('services.telnyx.base_url', 'https://api.telnyx.eu');
         config()->set('services.telnyx.tts_voice', 'Azure.en-GB-SoniaNeural');
     }
 
@@ -295,7 +295,7 @@ class VoxraLineGreetingSyncTest extends TestCase
         config()->set('services.telnyx.api_key', 'telnyx-test-key');
         Http::fake([
             'api.elevenlabs.io/*' => Http::response(['detail' => ['status' => 'quota_exceeded']], 401),
-            'api.telnyx.com/*' => Http::response(self::pcm(4321), 200, ['Content-Type' => 'audio/pcm']),
+            'api.telnyx.eu/*' => Http::response(self::pcm(4321), 200, ['Content-Type' => 'audio/pcm']),
         ]);
         $this->lineTenant();
 
@@ -307,7 +307,7 @@ class VoxraLineGreetingSyncTest extends TestCase
             ProvisionLineService::pcmToWav(self::pcm(4321), 16000),
             Storage::disk('voicemail')->get('acme.voxra.uk/9260/greeting_1.wav')
         );
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'api.telnyx.com/v2/text-to-speech/speech')
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'api.telnyx.eu/v2/text-to-speech/speech')
             && $r['text'] === self::TEXT);
     }
 
@@ -320,7 +320,7 @@ class VoxraLineGreetingSyncTest extends TestCase
             'api.elevenlabs.io/*' => Http::sequence()
                 ->push(['detail' => ['status' => 'quota_exceeded']], 401)
                 ->whenEmpty(Http::response(self::pcm(), 200)),
-            'api.telnyx.com/*' => Http::sequence()
+            'api.telnyx.eu/*' => Http::sequence()
                 ->push(['errors' => [['title' => 'unauthorized']]], 401)
                 ->whenEmpty(Http::response(self::pcm(), 200, ['Content-Type' => 'audio/pcm'])),
         ]);

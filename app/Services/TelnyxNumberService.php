@@ -29,7 +29,7 @@ class TelnyxNumberService
     public function __construct()
     {
         $this->apiKey  = (string) config('services.telnyx.api_key', '');
-        $this->baseUrl = rtrim((string) config('services.telnyx.base_url', 'https://api.telnyx.com'), '/');
+        $this->baseUrl = rtrim((string) config('services.telnyx.base_url', 'https://api.telnyx.eu'), '/');
         $this->timeout = (int) config('services.telnyx.timeout', 60);
 
         if ($this->apiKey === '') {

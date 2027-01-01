@@ -29,7 +29,7 @@ class PromptTtsFallbackTest extends TestCase
         config()->set('services.elevenlabs.api_key', 'el-test-key');
         config()->set('services.elevenlabs.base_url', 'https://api.elevenlabs.io');
         config()->set('services.telnyx.api_key', 'telnyx-test-key');
-        config()->set('services.telnyx.base_url', 'https://api.telnyx.com');
+        config()->set('services.telnyx.base_url', 'https://api.telnyx.eu');
         config()->set('services.telnyx.tts_voice', 'Azure.en-GB-SoniaNeural');
     }
 
@@ -55,7 +55,7 @@ class PromptTtsFallbackTest extends TestCase
     {
         Http::fake([
             'api.elevenlabs.io/*' => Http::response(self::pcm(), 200),
-            'api.telnyx.com/*' => self::telnyxPcm(),
+            'api.telnyx.eu/*' => self::telnyxPcm(),
         ]);
 
         $out = (new PromptTts())->pcm16k('This call may be recorded.', self::EL_VOICE);
@@ -63,21 +63,21 @@ class PromptTtsFallbackTest extends TestCase
         $this->assertSame('elevenlabs', $out['provider']);
         $this->assertSame(self::pcm(), $out['pcm']);
         Http::assertSentCount(1);
-        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'api.telnyx.com'));
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'api.telnyx.eu'));
     }
 
     public function test_quota_exceeded_falls_back_to_telnyx(): void
     {
         Http::fake([
             'api.elevenlabs.io/*' => self::quotaExceeded(),
-            'api.telnyx.com/*' => self::telnyxPcm(),
+            'api.telnyx.eu/*' => self::telnyxPcm(),
         ]);
 
         $out = (new PromptTts())->pcm16k('This call may be recorded.', self::EL_VOICE);
 
         $this->assertSame('telnyx', $out['provider']);
         $this->assertSame(self::pcm(777), $out['pcm']);
-        Http::assertSent(fn ($r) => $r->url() === 'https://api.telnyx.com/v2/text-to-speech/speech'
+        Http::assertSent(fn ($r) => $r->url() === 'https://api.telnyx.eu/v2/text-to-speech/speech'
             && $r->method() === 'POST'
             && $r->hasHeader('Authorization', 'Bearer telnyx-test-key')
             && $r['text'] === 'This call may be recorded.'
@@ -89,7 +89,7 @@ class PromptTtsFallbackTest extends TestCase
     {
         Http::fake([
             'api.elevenlabs.io/*' => Http::response('upstream error', 503),
-            'api.telnyx.com/*' => self::telnyxPcm(),
+            'api.telnyx.eu/*' => self::telnyxPcm(),
         ]);
 
         $this->assertSame('telnyx', (new PromptTts())->pcm16k('Hello.', self::EL_VOICE)['provider']);
@@ -98,7 +98,7 @@ class PromptTtsFallbackTest extends TestCase
     public function test_missing_elevenlabs_key_falls_back_to_telnyx(): void
     {
         config()->set('services.elevenlabs.api_key', '');
-        Http::fake(['api.telnyx.com/*' => self::telnyxPcm()]);
+        Http::fake(['api.telnyx.eu/*' => self::telnyxPcm()]);
 
         $this->assertSame('telnyx', (new PromptTts())->pcm16k('Hello.', self::EL_VOICE)['provider']);
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'elevenlabs'));
@@ -108,7 +108,7 @@ class PromptTtsFallbackTest extends TestCase
     {
         Http::fake([
             'api.elevenlabs.io/*' => Http::response('xx', 200),
-            'api.telnyx.com/*' => self::telnyxPcm(),
+            'api.telnyx.eu/*' => self::telnyxPcm(),
         ]);
 
         $this->assertSame('telnyx', (new PromptTts())->pcm16k('Hello.', self::EL_VOICE)['provider']);
@@ -118,7 +118,7 @@ class PromptTtsFallbackTest extends TestCase
     {
         Http::fake([
             'api.elevenlabs.io/*' => self::quotaExceeded(),
-            'api.telnyx.com/*' => Http::response(['errors' => [['detail' => 'Invalid voice']]], 400),
+            'api.telnyx.eu/*' => Http::response(['errors' => [['detail' => 'Invalid voice']]], 400),
         ]);
 
         try {
@@ -138,7 +138,7 @@ class PromptTtsFallbackTest extends TestCase
         config()->set('services.telnyx.tts_voice', 'Telnyx.Ultra.2f251ac3-89a9-4a77-a452-704b474ccd01');
         Http::fake([
             'api.elevenlabs.io/*' => self::quotaExceeded(),
-            'api.telnyx.com/*' => Http::response(self::pcm(), 200, ['Content-Type' => 'audio/mpeg']),
+            'api.telnyx.eu/*' => Http::response(self::pcm(), 200, ['Content-Type' => 'audio/mpeg']),
         ]);
 
         $this->expectException(RuntimeException::class);
@@ -165,7 +165,7 @@ class PromptTtsFallbackTest extends TestCase
         Log::spy();
         Http::fake([
             'api.elevenlabs.io/*' => self::quotaExceeded(),
-            'api.telnyx.com/*' => self::telnyxPcm(),
+            'api.telnyx.eu/*' => self::telnyxPcm(),
         ]);
 
         $text = 'This number is temporarily unavailable. Please try again later.';

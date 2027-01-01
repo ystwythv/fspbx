@@ -483,7 +483,7 @@ class ProvisionLineServiceTest extends TestCase
                 'status' => 'quota_exceeded',
                 'message' => 'This request exceeds your quota of 1000. You have 2 credits remaining.',
             ]], 401),
-            'api.telnyx.com/*' => Http::response($this->fakePcm(), 200, ['Content-Type' => 'audio/pcm']),
+            'api.telnyx.eu/*' => Http::response($this->fakePcm(), 200, ['Content-Type' => 'audio/pcm']),
         ]);
 
         app(ProvisionLineService::class)
@@ -499,7 +499,7 @@ class ProvisionLineServiceTest extends TestCase
         $this->assertSame(16000, unpack('Vrate', substr($wav, 24, 4))['rate']);
         $this->assertSame($this->fakePcm(), substr($wav, 44));
 
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'api.telnyx.com/v2/text-to-speech/speech')
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'api.telnyx.eu/v2/text-to-speech/speech')
             && $r['voice'] === 'Azure.en-GB-SoniaNeural'
             && $r['voice_settings']['output_format'] === 'raw-16khz-16bit-mono-pcm'
             && str_contains($r['text'], "You've reached Acme Plumbing."));
@@ -530,7 +530,7 @@ class ProvisionLineServiceTest extends TestCase
         config()->set('services.telnyx.api_key', 'telnyx-test-key');
         Http::fake([
             'api.elevenlabs.io/*' => Http::response('nope', 500),
-            'api.telnyx.com/*' => Http::response(['errors' => [['title' => 'down']]], 503),
+            'api.telnyx.eu/*' => Http::response(['errors' => [['title' => 'down']]], 503),
         ]);
 
         $result = app(ProvisionLineService::class)

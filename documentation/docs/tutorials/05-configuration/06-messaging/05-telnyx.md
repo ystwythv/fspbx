@@ -21,7 +21,7 @@ Add **all** required environment variables to your `.env` file:
 ```
 TELNYX_PUBLIC_KEY=
 TELNYX_API_KEY=
-TELNYX_BASE_URL=https://api.telnyx.com/v2
+TELNYX_BASE_URL=https://api.telnyx.eu/v2
 ```
 
 ### Variable Description
@@ -30,7 +30,7 @@ TELNYX_BASE_URL=https://api.telnyx.com/v2
 | --- | --- |
 | **TELNYX_PUBLIC_KEY** | Public key used to verify Telnyx webhook signatures. Ensures inbound webhooks are legitimate. |
 | **TELNYX_API_KEY** | Private API key used to send outbound SMS messages. |
-| **TELNYX_BASE_URL** | API endpoint for Telnyx SMS requests. Default: `https://api.telnyx.com/v2`. |
+| **TELNYX_BASE_URL** | API endpoint for Telnyx SMS requests. Default: `https://api.telnyx.eu/v2`. |
 
 
 2\. Apply Configuration Changes

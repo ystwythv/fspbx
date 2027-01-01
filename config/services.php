@@ -103,7 +103,7 @@ return [
 
     'telnyx' => [
         'api_key'  => env('TELNYX_API_KEY', ''),
-        'base_url' => env('TELNYX_BASE_URL', 'https://api.telnyx.com'),
+        'base_url' => env('TELNYX_BASE_URL', 'https://api.telnyx.eu'),
         'timeout'  => (int) env('TELNYX_TIMEOUT', 60),
         // Fallback TTS voice for the generated prompts (Line greeting, shared
         // Voxra prompts) when ElevenLabs fails (App\Services\Tts\PromptTts).
