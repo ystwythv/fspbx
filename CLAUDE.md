@@ -33,7 +33,17 @@ operations/troubleshooting. Reference receiver: iqcrm
 (shared or customer-owned bucket) and the `recording.archived` event:
 **`docs/recording-storage.md`**.
 
+## Voxra reception agents (Telnyx)
+
+Voxra tenants' AI receptionists run on **Telnyx AI assistants**, not ElevenLabs.
+
+- **Provisioning:** `app/Http/Controllers/Internal/ProvisionTenantController.php`. `RECEPTION_MODEL` sets the language model (`zai-org/GLM-5.3-Flash` since 22 Oct 2026).
+- **Telnyx API:** `app/Services/TelnyxConvaiService.php`
+- **Changing the model on existing agents:** `php artisan voxra:resync-reception-agents --model=<id>`. The PBX stores each agent's model and pushes it on every resync, so a change made only in Telnyx gets undone.
+
 ## ElevenLabs integration
+
+The conversational agents below are not used for Voxra tenants.
 
 - **TTS:** `app/Services/Tts/ElevenLabsTtsService.php` — text-to-speech for greetings
 - **STT:** `app/Services/Stt/ElevenLabsSttService.php` — speech-to-text for transcription
