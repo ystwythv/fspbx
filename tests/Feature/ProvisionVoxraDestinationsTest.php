@@ -157,6 +157,48 @@ class ProvisionVoxraDestinationsTest extends TestCase
         }
     }
 
+    // ---- suspending an eSIM tenant's numbers (sqlite) ---------------------
+
+    private function actionsOf(string $uuid): string
+    {
+        return (string) DB::table('v_destinations')->where('destination_uuid', $uuid)->value('destination_actions');
+    }
+
+    public function test_suspension_reaches_numbers_that_ring_the_esim_and_lifts(): void
+    {
+        $svc = new ProvisionNumberService();
+        $this->seedDid('a-esim', '3301270856', 'Inbound +443301270856', self::transfer('200'));
+        $this->seedDid('b-extra', '3301270857', 'Inbound +443301270857', self::transfer('9250'));
+        $this->seedDid('c-msisdn', '+447434181294', ProvisionCompleteService::MSISDN_DESTINATION_DESCRIPTION, self::transfer('200'), ['destination_prefix' => null]);
+
+        $kept = $svc->applyEsimSuspension($this->domain(), true, '/x.wav', [], '200');
+        $this->assertSame(['a-esim' => self::transfer('200'), 'b-extra' => self::transfer('9250')], $kept);
+        $this->assertTrue(ProvisionNumberService::isSuspendedRouting($this->actionsOf('a-esim')));
+        $this->assertTrue(ProvisionNumberService::isSuspendedRouting($this->actionsOf('b-extra')));
+        $this->assertSame(self::transfer('200'), $this->actionsOf('c-msisdn'));
+        Bus::assertDispatchedTimes(BuildDialplanForPhoneNumber::class, 2);
+
+        // A second suspended provision changes nothing and forgets nothing.
+        $this->assertSame($kept, $svc->applyEsimSuspension($this->domain(), true, '/x.wav', $kept, '200'));
+        Bus::assertDispatchedTimes(BuildDialplanForPhoneNumber::class, 2);
+
+        $this->assertSame([], $svc->applyEsimSuspension($this->domain(), false, null, $kept, '200'));
+        $this->assertSame(self::transfer('200'), $this->actionsOf('a-esim'));
+        $this->assertSame(self::transfer('9250'), $this->actionsOf('b-extra'));
+    }
+
+    public function test_lifting_without_kept_routing_goes_back_to_the_esim(): void
+    {
+        $svc = new ProvisionNumberService();
+        $this->seedDid('a-esim', '3301270856', 'Inbound +443301270856', json_encode($svc->suspendedActions(null)));
+        $this->seedDid('b-live', '3301270857', 'Inbound +443301270857', self::transfer('200'));
+
+        $svc->applyEsimSuspension($this->domain(), false, null, [], '201');
+        $actions = json_decode($this->actionsOf('a-esim'), true);
+        $this->assertSame('201 XML ' . self::NAME, $actions[0]['destination_data']);
+        $this->assertSame(self::transfer('200'), $this->actionsOf('b-live'));
+    }
+
     // ---- lookup + apply (sqlite) ------------------------------------------
 
     public function test_finds_every_voxra_number_oldest_first_and_skips_the_rest(): void

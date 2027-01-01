@@ -229,6 +229,62 @@ class ProvisionNumberService
         return $rewritten;
     }
 
+    /**
+     * Suspension for numbers that ring an eSIM (voxragtm#173 never reached
+     * them): findVoxraDestinations leaves a DID routed to a mobile extension
+     * (200-299) to iqportal, so suspending a Pro/Complete tenant changed
+     * nothing and callers still got the eSIM or its voicemail. Suspended:
+     * every inbound number of the tenant except the SIM's own MSISDN plays
+     * the announcement, and the routing each had is returned, keyed by
+     * destination_uuid, for the caller to keep. Not suspended: each number
+     * still playing it gets that routing back, or the eSIM's extension when
+     * none was kept.
+     *
+     * @param array<string, string> $kept destination_uuid => destination_actions JSON
+     * @return array<string, string> what to keep now ([] once restored)
+     */
+    public function applyEsimSuspension(Domain $domain, bool $suspended, ?string $announcement, array $kept, ?string $mobileExtension): array
+    {
+        $json = json_encode($this->suspendedActions($announcement));
+
+        $rows = Destinations::where('domain_uuid', $domain->domain_uuid)
+            ->where('destination_type', 'inbound')
+            ->get()
+            ->filter(fn (Destinations $d) => self::isEnabled($d->destination_enabled)
+                && (string) $d->destination_description !== ProvisionCompleteService::MSISDN_DESTINATION_DESCRIPTION);
+
+        foreach ($rows as $dest) {
+            $uuid = (string) $dest->destination_uuid;
+            $current = (string) $dest->destination_actions;
+            $already = self::isSuspendedRouting($current);
+
+            if ($suspended) {
+                if (! $already) {
+                    $kept[$uuid] = $current;
+                }
+                $next = $json;
+            } else {
+                if (! $already) {
+                    continue;
+                }
+                $next = $kept[$uuid] ?? ($mobileExtension === null ? null : json_encode([buildDestinationAction(
+                    ['type' => 'extensions', 'extension' => $mobileExtension],
+                    $domain->domain_name,
+                )]));
+            }
+
+            if ($next === null || $next === $current) {
+                continue;
+            }
+
+            $dest->destination_actions = $next;
+            $dest->save();
+            dispatch(new \App\Jobs\BuildDialplanForPhoneNumber($dest->destination_uuid, $domain->domain_name));
+        }
+
+        return $suspended ? $kept : [];
+    }
+
     /** The tenant's first Voxra DID (oldest first), or null. */
     public function findReceptionDestination(Domain $domain): ?Destinations
     {

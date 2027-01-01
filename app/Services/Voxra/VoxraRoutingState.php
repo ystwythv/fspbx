@@ -23,7 +23,9 @@ use App\Models\DomainSettings;
  * owner_call_recording (bool), outbound_cli ("mobile" | "business": what the
  * Complete eSIM's own outbound calls present, ProvisionCompleteService),
  * owner_confirm (bool), sector_tools ("estate_agent" | "none": the business
- * type's extra receptionist tools, ReceptionAgentToolDefinitions).
+ * type's extra receptionist tools, ReceptionAgentToolDefinitions),
+ * suspended_actions (destination_uuid => destination_actions: what an eSIM
+ * tenant's numbers did before suspension, put back when it lifts).
  */
 final class VoxraRoutingState
 {
