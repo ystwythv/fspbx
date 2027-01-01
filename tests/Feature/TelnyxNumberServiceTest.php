@@ -13,7 +13,7 @@ class TelnyxNumberServiceTest extends TestCase
     {
         parent::setUp();
         config()->set('services.telnyx.api_key', 'KEY_test');
-        config()->set('services.telnyx.base_url', 'https://api.telnyx.com');
+        config()->set('services.telnyx.base_url', 'https://api.telnyx.eu');
     }
 
     public function test_it_requires_an_api_key(): void
@@ -26,7 +26,7 @@ class TelnyxNumberServiceTest extends TestCase
     public function test_search_maps_available_numbers_and_sends_bearer_token(): void
     {
         Http::fake([
-            'api.telnyx.com/v2/available_phone_numbers*' => Http::response([
+            'api.telnyx.eu/v2/available_phone_numbers*' => Http::response([
                 'data' => [
                     [
                         'phone_number' => '+442071234567',
@@ -60,7 +60,7 @@ class TelnyxNumberServiceTest extends TestCase
     public function test_create_order_posts_numbers_and_returns_status(): void
     {
         Http::fake([
-            'api.telnyx.com/v2/number_orders' => Http::response([
+            'api.telnyx.eu/v2/number_orders' => Http::response([
                 'data' => [
                     'id' => 'ord_123',
                     'status' => 'pending',
@@ -89,7 +89,7 @@ class TelnyxNumberServiceTest extends TestCase
     public function test_search_throws_on_api_error(): void
     {
         Http::fake([
-            'api.telnyx.com/v2/available_phone_numbers*' => Http::response([
+            'api.telnyx.eu/v2/available_phone_numbers*' => Http::response([
                 'errors' => [['title' => 'Bad request', 'detail' => 'invalid filter']],
             ], 422),
         ]);

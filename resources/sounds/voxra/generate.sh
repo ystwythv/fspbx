@@ -12,7 +12,7 @@ declare -A TEXT=(
 )
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 for name in "${!TEXT[@]}"; do
-  curl -sf -o "$tmp/$name.mp3" -X POST https://api.telnyx.com/v2/text-to-speech/speech \
+  curl -sf -o "$tmp/$name.mp3" -X POST https://api.telnyx.eu/v2/text-to-speech/speech \
     -H "Authorization: Bearer $TELNYX_TOKEN" -H "Content-Type: application/json" \
     -d "{\"text\":\"${TEXT[$name]}\",\"voice\":\"$VOICE\",\"output_type\":\"binary_output\"}"
   for rate in 8000 16000; do
