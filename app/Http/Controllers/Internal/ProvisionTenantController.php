@@ -416,6 +416,8 @@ PROMPT;
                 'owner_confirm'        => $ownerConfirm,
                 // Read by the Telnyx tool sync below (allowlistFor).
                 'sector_tools'         => $sectorTools,
+                // What an eSIM tenant's numbers did before suspension.
+                'suspended_actions'    => $previous['suspended_actions'] ?? [],
             ]);
         } catch (\Throwable $e) {
             logger()->error('Voxra routing state save failed for ' . $domain->domain_name . ': ' . $e->getMessage());
@@ -613,6 +615,29 @@ PROMPT;
         // re-provisions. Complete: the DID is iqportal's (routed to the eSIM
         // extension), never touched here.
         $routingKind = null;
+        // ...except suspension, which has to reach an eSIM tenant's numbers
+        // too, and one whose eSIM went with the closed account (no longer
+        // complete mode, its DID still pointing at the mobile extension).
+        if ($completeMode || $suspended) {
+            try {
+                $kept = $numberSvc->applyEsimSuspension(
+                    $domain,
+                    $suspended,
+                    $suspended ? app(VoxraSuspendedAnnouncement::class)->playbackTarget() : null,
+                    (array) ($previous['suspended_actions'] ?? []),
+                    $mobile ? (string) $mobile['extension'] : null,
+                );
+                VoxraRoutingState::save($domain->domain_uuid, array_merge(
+                    VoxraRoutingState::load($domain->domain_uuid),
+                    ['suspended_actions' => $kept],
+                ));
+                if ($suspended) {
+                    $routingKind = 'suspended';
+                }
+            } catch (\Throwable $e) {
+                logger()->error('Voxra eSIM number suspension failed for ' . $domain->domain_name . ': ' . $e->getMessage());
+            }
+        }
         if (! $completeMode) {
             try {
                 $announcement = $suspended ? app(VoxraSuspendedAnnouncement::class)->playbackTarget() : null;
@@ -642,7 +667,7 @@ PROMPT;
             'ring_first_timeout'  => $completeMode ? null : $timeout,
             // What the Voxra DID does: ring_first_ai | ai | line_voicemail |
             // ring_first_voicemail | voicemail | suspended (null: Complete
-            // or routing failed).
+            // that isn't suspended, or routing failed).
             'routing'             => $routingKind,
             // Owner-answered calls recorded (voxragtm#157): the stored
             // opt-in, and whether the announcement is in place to allow it.
